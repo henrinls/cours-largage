@@ -3,7 +3,7 @@
 // régulier (même numéro = même instant) ; deux paras qui se suivent à moins du seuil (250 m) → en rouge.
 // L'écart voulu (300 m, ce qu'on demande aux élèves de calculer) sert au bouton Auto ; on s'inquiète sous 250 m.
 'use strict';
-const VERSION = '0.13.0';
+const VERSION = '0.13.1';
 const G = 9.81, KT = 0.514444;
 const $ = id => document.getElementById(id);
 
@@ -111,7 +111,8 @@ function save() { store.set('cl.state', S); }
 
 const num = v => { const x = parseFloat(String(v).replace(',', '.')); return isFinite(x) ? x : NaN; };
 const fmt1 = v => (Math.round(v * 10) / 10).toString().replace('.', ',');
-const fmtInt = v => Math.round(v).toLocaleString('fr-FR');
+/* v0.13.1 : groupement fait ici avec U+00A0 ; l'espace fine U+202F de toLocaleString('fr-FR') ne fait que 3 px sur iPhone (« 4000 » collé). Même fonction que trace-isv. */
+const fmtInt = v => { const n = Math.round(+v || 0), t = String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0'); return (n < 0 ? '-' : '') + t; };
 // Auto : temps entre sorties pour avoir l'écart voulu AU SOL au moment de sortir, avec le vent à la hauteur de largage
 // (vitesse sol de l'avion = vitesse propre ± vent de la tranche du haut) ; plafonné à 60 s si le vent de face est énorme
 const groundSpeed = () => Math.abs((S.dir === 'R' ? 1 : -1) * (+S.speed || 70) * KT + windAt((+S.height || 4000) - 1));
@@ -146,7 +147,7 @@ function simulate() {
 if (S.opt === true && !S.optMode) S.optMode = 'model'; delete S.opt;
 function gapsFor(mode) {
   if (mode === 'model') return optimizeGaps();
-  const base = Math.max(1, Math.round(sepNow())), W = S.winds[S.windIdx].w, dKt = Math.abs((+W[3] || 0) - (+W[0] || 0)) / KT;
+  const base = Math.max(1, Math.ceil(sepNow() - 1e-9)) /* v0.13.1 : seconde au-dessus, 8,4 s donnait 8 s (plus court que l'uniforme) */, W = S.winds[S.windIdx].w, dKt = Math.abs((+W[3] || 0) - (+W[0] || 0)) / KT;
   const vt = p => +(S.types[p.type] || S.types.plat).vt || 50;
   return S.paras.slice(1).map((p, i) => {
     const ffFirst = vt(S.paras[i]) > vt(p) + 1e-9;
@@ -159,7 +160,7 @@ function optimizeGaps() {
   for (let i = 0; i + 1 < n; i++) {
     const sub = S.paras.slice(0, i + 2), ok = g => { const r = simCore(sub, gaps.concat([g])); return !r.close.some(c => c.i === i); };
     // v0.8.1 (Henri) : on ne réduit JAMAIS : on part du temps du largage uniforme et on allonge seulement si ce couple passe au rouge
-    const g0 = Math.max(1, Math.round(sepNow()));
+    const g0 = Math.max(1, Math.ceil(sepNow() - 1e-9)); // v0.13.1 : seconde au-dessus (l'arrondi réduisait 8,4 s à 8 s)
     let best = Math.max(g0, 120);
     for (let g = g0; g <= 120; g++) if (ok(g) && ok(g + 1)) { best = g; break; } // deux valeurs de suite sans rouge (pas de coup de chance)
     gaps.push(best);
@@ -651,7 +652,7 @@ function syncSummary() {
     `<svg viewBox="0 0 60 14" width="72" height="17"><path d="${S.dir === 'R' ? 'M4 7H55M47 1.5L55 7L47 12.5' : 'M56 7H5M13 1.5L5 7L13 12.5'}" fill="none" stroke="#4fc3f7" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
   // v0.7.2 : sous la flèche, l'espacement entre les sorties : ↔ temps / distance parcourue par l'avion (vitesse sol × temps)
   // v0.8.2 (Henri) : le bouton garde toujours la consigne de base (largage uniforme), même en mode Optimisé
-  const gapTxt = `↔\u00a0${fmtInt(SIM.sep)}\u00a0s / ${fmtInt(Math.abs(SIM.vpg) * SIM.sep)}\u00a0m` /* espaces insécables : sur petit écran, retour à la ligne seulement après le « / » */, key = S.dir + gapTxt;
+  const gapTxt = `↔\u00a0${fmt1(SIM.sep)}\u00a0s / ${fmtInt(Math.abs(SIM.vpg) * SIM.sep)}\u00a0m` /* espaces insécables : sur petit écran, retour à la ligne seulement après le « / » */, key = S.dir + gapTxt;
   if ($('bDir').dataset.k !== key) { $('bDir').innerHTML = ic + `<span class="gap">${gapTxt}</span>`; $('bDir').dataset.k = key; $('bDir').title = S.dir === 'R' ? 'Face au vent (appuyer pour vent dans le dos)' : 'Vent dans le dos (appuyer pour face au vent)'; }
   if (!$('sheet').classList.contains('hidden')) { renderWinds(); fillInputs(); } // Auto suit le vent : temps entre sorties à jour
 }
