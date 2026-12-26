@@ -44,7 +44,7 @@ Les étapes sont dans le `CLAUDE.md` du dossier parent. Ici :
 - Optimisé : on ne réduit **jamais** le temps de base ; on allonge seulement les couples au rouge, en secondes entières (deux valeurs de suite sans rouge, 120 s au plus).
 - Règle (`ruleAdd`, `ruleKt`) : FF devant un para plus lent, + 2 s + 1 s par 3 kt d'écart de vent entre le haut et le sol. Règle simple (`simplePct`) : + 50 %. Les autres couples gardent le temps de base. Règle simple peut laisser du rouge (FF puis VR, vent décroissant : 23 s, 230 m) : les trois sont là pour être comparées.
 - Écart affiché dès la sortie du second. La règle des 10 s après cette sortie (`countAfter`) ne sert qu'à la distance rouge gardée à l'écran et à Optimisé.
-- Ces quatre valeurs sont dans les Paramètres depuis la v0.14.0, et le texte des boutons les suit (`syncOpt`).
+- Ces quatre valeurs sont dans les Paramètres depuis la v0.14.0, et le texte des boutons les suit (`syncOpt`). `ruleKt` : 0,5 au moins (division par zéro) ; les trois autres acceptent 0. Les plafonds de 60 s (Auto) et 120 s (Optimisé) restent en dur : garde-fous, pas des valeurs de cours (choix de Claude, dit à Henri).
 - L'écart d'un couple est figé quand ses deux paras ont ouvert. L'animation s'arrête à l'ouverture du dernier.
 
 ## Affichage voulu par Henri
@@ -57,7 +57,7 @@ Les étapes sont dans le `CLAUDE.md` du dossier parent. Ici :
 ## Pièges à ne pas réintroduire
 - Sens et vent : les libellés face au vent / vent dans le dos ont déjà été inversés (corrigé en v0.2.2).
 - Nombres affichés (règle commune, `CLAUDE.md` du dossier parent) : `fmtInt`, corrigé en v0.13.1.
-- Temps entre sorties saisi avec une décimale : arrondir au-dessus dans Optimisé et les règles, jamais au plus près (8,4 s devenait 8 s, v0.13.1).
+- Temps entre sorties saisi avec une décimale : arrondir au-dessus dans Optimisé et les règles, jamais au plus près (8,4 s devenait 8 s, v0.13.1). Le bouton de sens l'affiche avec sa décimale (`fmt1`, pas `fmtInt`).
 - Valeurs par défaut : `cl.state` l'emporte sur `DEF`. Changer une valeur de `DEF` ne touche donc pas ceux qui ont déjà ouvert l'appli : il faut une migration, comme `windsV5`. Un nouveau champ dans `types` n'y arrive pas non plus (fusion par type entier).
 - Renommer ou changer un vent tout prêt : `BUILTIN` le cherche par son nom, et les configurations d'Henri en gardent une copie (à migrer aussi).
 - Nouveau réglage : `DEF`, champ dans index.html, `reg(…)`, et la liste de `resetParams`.
