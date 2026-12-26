@@ -56,7 +56,7 @@ Les étapes sont dans le `CLAUDE.md` du dossier parent. Ici :
 
 ## Pièges à ne pas réintroduire
 - Sens et vent : les libellés face au vent / vent dans le dos ont déjà été inversés (corrigé en v0.2.2).
-- Nombres affichés : `fmtInt` groupe avec U+00A0 ; pas `toLocaleString` (espace fine de 3 px sur iPhone, v0.13.1).
+- Nombres affichés (règle commune, `CLAUDE.md` du dossier parent) : `fmtInt`, corrigé en v0.13.1.
 - Temps entre sorties saisi avec une décimale : arrondir au-dessus dans Optimisé et les règles, jamais au plus près (8,4 s devenait 8 s, v0.13.1).
 - Valeurs par défaut : `cl.state` l'emporte sur `DEF`. Changer une valeur de `DEF` ne touche donc pas ceux qui ont déjà ouvert l'appli : il faut une migration, comme `windsV5`. Un nouveau champ dans `types` n'y arrive pas non plus (fusion par type entier).
 - Renommer ou changer un vent tout prêt : `BUILTIN` le cherche par son nom, et les configurations d'Henri en gardent une copie (à migrer aussi).
@@ -64,4 +64,3 @@ Les étapes sont dans le `CLAUDE.md` du dossier parent. Ici :
 - Barre tirée au bout : se caler sur `SIM.tEnd` exactement, sinon les distances de fin ne s'affichent pas.
 - Place réservée en haut et en bas du dessin : voir `bounds()` avant d'ajouter une ligne, sinon elle tombe sur l'échelle ou les boutons.
 - Tailles fixes : la place du E reste réservée dans `pictoSVG`, et le temps affiché en haut garde une longueur constante.
-- À chaque suppression d'un élément d'interface, chercher (grep) les textes d'aide qui le citent.
