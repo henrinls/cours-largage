@@ -4,13 +4,8 @@ Appli web (PWA, sans serveur ni compilation) : animation de profil d'un largage,
 En ligne : https://henrinls.github.io/cours-largage/ (GitHub Pages, branche main). Auteur et utilisateur : Henri. Textes de l'appli et commentaires en français.
 Pas de carte, pas de téléchargement de vents, aucun fichier commun avec trace-isv, setup-psv, prepo-pa et vecteur-largage. Seul point commun recopié : les titres `h3` collés sous les onglets (fin d'app.js et de style.css).
 
-Ce fichier est la mémoire du projet : y ajouter chaque règle donnée par Henri et chaque piège rencontré. Le dépôt est public : jamais de jeton, de mot de passe ni d'information personnelle ici.
-
-## Début de session
-- Un seul emplacement de travail : `Documents/02-Parachutisme/07-Applis para (conception)/cours-largage/cours-largage`. S'il manque, cloner là. Jamais de travail dans un dossier temporaire. Ne pas toucher aux autres fichiers d'Henri autour.
-- `git status`, `git pull`, puis lire ce fichier. Modifications non commitées : le dire à Henri avant de continuer.
-- Copie temporaire trouvée : vérifier qu'elle ne contient rien de non commité ou non poussé ; ne pas la supprimer sans l'accord d'Henri. Dans un clone partiel (`--depth 1`), « ahead 1, behind 1 » peut être une fausse alerte : regarder si le commit est déjà publié.
-- Ne jamais modifier le dépôt d'une autre appli. Si un changement les concerne aussi, donner à Henri le texte exact à coller dans leurs sessions.
+Ce fichier porte ce qui est propre à cours-largage. Les règles communes aux applis d'Henri (début de session, fichiers communs aux applis carte, étapes pour publier, outils du Mac, manière de travailler avec lui) sont dans le `CLAUDE.md` du dossier « 07-Applis para (conception) » de son Mac, chargé tout seul quand le dépôt est à sa place : `cours-largage/cours-largage`. Dépôt cloné ailleurs, sans ce fichier : le dire à Henri avant toute modification.
+Ajouter ici chaque règle propre à l'appli donnée par Henri et chaque piège rencontré (court, vérifié dans le code). Le dépôt est public : jamais de jeton, de mot de passe ni d'information personnelle.
 
 ## Rôle des fichiers
 | Fichier | Rôle |
@@ -24,17 +19,12 @@ Ce fichier est la mémoire du projet : y ajouter chaque règle donnée par Henri
 
 Dans app.js : `S` = état enregistré (localStorage, clé `cl.state`) ; `DEF` = valeurs par défaut ; `SIM` = résultat du calcul ; `simulate()` recalcule, `draw()` dessine à l'instant `tNow`, `changed()` = enregistrer + recalculer + redessiner ; `BUILTIN` = les 11 configurations de base.
 
-## Publier une version
-1. Numéro : 3e chiffre = correction ; 2e = nouvelle fonction ou ergonomie visible ; 1er = refonte.
-2. Changer l'ancien numéro partout : `VERSION` dans app.js, `APP_CACHE` (`cl-app-v…`) dans sw.js, les 2 `?v=` d'index.html (style.css et app.js). Puis chercher l'ancien numéro (grep) dans ces trois fichiers : il ne doit rester que dans des commentaires.
-3. Nouveau fichier : l'ajouter à index.html (avec `?v=`) **et** à `APP_FILES` de sw.js.
-4. `node --check app.js` et `node --check sw.js`.
-5. Essai dans un navigateur sans écran (Playwright), format téléphone (390 × 844), service worker bloqué : aucune erreur JS, et le changement vérifié. Pas de banc d'essai dans ce dépôt. node n'est pas installé sur le Mac : créer un venv dans un dossier jetable, `pip install playwright`, puis `launch(channel="chrome")` (le Chrome d'Henri, rien d'autre à télécharger) ; le node pour `--check` est dans `…/site-packages/playwright/driver/node`.
-6. Commit « vX : … », push sur main (accès GitHub dans le trousseau ; s'il est refusé, le jeton a sans doute expiré : le dire à Henri, ne jamais lui demander de le coller), puis vérifier la publication : `https://api.github.com/repos/henrinls/cours-largage/actions/runs?per_page=1` avec curl (« success » sur le bon commit ; `gh` n'est pas installé sur le Mac) et `VERSION` dans https://henrinls.github.io/cours-largage/app.js.
-7. Dire à Henri : la version, ce qui a changé, la cause du bug, ce que Claude a choisi lui-même, ce qui n'a pas pu être testé.
-
-Un commit qui ne touche que CLAUDE.md ou README.md ne change pas la version.
-Tous les commits sont signés « Claude » (`noreply@anthropic.com`), jamais au nom d'Henri. C'est réglé dans le clone de son Mac ; dans un nouveau clone, le refaire : `git config --local user.name Claude` et `git config --local user.email noreply@anthropic.com`.
+## Publier une version (ce qui est propre à cours-largage)
+Les étapes sont dans le `CLAUDE.md` du dossier parent. Ici :
+- Numéro : `VERSION` dans app.js, `APP_CACHE` (`cl-app-v…`) dans sw.js, les 2 `?v=` d'index.html (style.css et app.js). Puis chercher l'ancien numéro (grep) dans ces trois fichiers : il ne doit rester que dans des commentaires.
+- `node --check app.js` et `node --check sw.js`.
+- Pas de banc d'essai dans ce dépôt : essai Playwright, format téléphone (390 × 844), service worker bloqué ; aucune erreur JS, et le changement vérifié.
+- Dans un clone partiel (`--depth 1`), « ahead 1, behind 1 » peut être une fausse alerte : regarder si le commit est déjà publié.
 
 ## Vocabulaire
 - Types de para : **vertical** = FF (tête en bas) ; **à plat** = VR ; **élève** = à plat, ouverture plus haute, pictogramme avec un E. FF et VR servent dans les noms de configurations et les règles.
@@ -75,11 +65,3 @@ Tous les commits sont signés « Claude » (`noreply@anthropic.com`), jamais au 
 - Place réservée en haut et en bas du dessin : voir `bounds()` avant d'ajouter une ligne, sinon elle tombe sur l'échelle ou les boutons.
 - Tailles fixes : la place du E reste réservée dans `pictoSVG`, et le temps affiché en haut garde une longueur constante.
 - À chaque suppression d'un élément d'interface, chercher (grep) les textes d'aide qui le citent.
-
-## Manière de travailler avec Henri
-- Répondre en français, franc et bref : les commentaires d'abord, le livrable en dernier.
-- Il dicte : corriger les erreurs de dictée sans le signaler.
-- Quand il veut seulement discuter, pas de code.
-- Questions et arbitrages : toujours sous forme de questionnaire à boutons (outil AskUserQuestion), la réponse conseillée en premier ; jamais une question perdue dans le texte.
-- Une valeur arbitraire va dans les Paramètres, pas en dur.
-- Un bug vu en passant : le corriger et le lui dire.
