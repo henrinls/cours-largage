@@ -60,6 +60,7 @@ Tous les commits sont signés « Claude » (`noreply@anthropic.com`), jamais au 
 ## Affichage voulu par Henri
 - Une distance rouge par couple (la plus petite) ; à la fin, toutes les distances en bas, au-dessus des ronds numérotés de la couleur des paras.
 - Le bouton de sens montre toujours le temps de base, même en Optimisé ou en Règle. Changer le sens ne marque pas la configuration « (modif.) » (`dirChanged`). Les Paramètres non plus : ils ne font pas partie d'une configuration (`CFG_INPUTS`, v0.14.0).
+- Une configuration n'enregistre pas la méthode active (Optimisé, Règle, Règle simple) : elle reste telle quelle quand on en charge une autre, pour comparer (choix d'Henri).
 - Un seul bouton lecture / pause ; la barre d'avancement remplace le ralenti et reste en pause au relâché.
 - Supprimés, ne pas remettre sans demande : option moniteur, enregistrement des vents seuls, mètres entre les sorties en haut du dessin, message au chargement d'une configuration (il cachait les distances du bas).
 
