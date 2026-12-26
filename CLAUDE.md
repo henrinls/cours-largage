@@ -24,7 +24,6 @@ Les étapes sont dans le `CLAUDE.md` du dossier parent. Ici :
 - Numéro : `VERSION` dans app.js, `APP_CACHE` (`cl-app-v…`) dans sw.js, les 2 `?v=` d'index.html (style.css et app.js). Puis chercher l'ancien numéro (grep) dans ces trois fichiers : il ne doit rester que dans des commentaires.
 - `node --check app.js` et `node --check sw.js`.
 - Pas de banc d'essai dans ce dépôt : essai Playwright, format téléphone (390 × 844), service worker bloqué ; aucune erreur JS, et le changement vérifié.
-- Dans un clone partiel (`--depth 1`), « ahead 1, behind 1 » peut être une fausse alerte : regarder si le commit est déjà publié.
 
 ## Vocabulaire
 - Types de para : **vertical** = FF (tête en bas) ; **à plat** = VR ; **élève** = à plat, ouverture plus haute, pictogramme avec un E. FF et VR servent dans les noms de configurations et les règles.
