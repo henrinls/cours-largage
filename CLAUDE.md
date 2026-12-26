@@ -79,5 +79,6 @@ Tous les commits sont signés « Claude » (`noreply@anthropic.com`), jamais au 
 - Répondre en français, franc et bref : les commentaires d'abord, le livrable en dernier.
 - Il dicte : corriger les erreurs de dictée sans le signaler.
 - Quand il veut seulement discuter, pas de code.
+- Questions et arbitrages : toujours sous forme de questionnaire à boutons (outil AskUserQuestion), la réponse conseillée en premier ; jamais une question perdue dans le texte.
 - Une valeur arbitraire va dans les Paramètres, pas en dur.
 - Un bug vu en passant : le corriger et le lui dire.
