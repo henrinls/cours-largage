@@ -11,7 +11,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
 <title>Cours de largage · simulation</title>
-<link rel="stylesheet" href="style.css?v=0.13.1">
+<link rel="stylesheet" href="style.css?v=0.14.0">
 </head>
 <body>
 <canvas id="cv"></canvas>
@@ -88,6 +88,14 @@
       <div><label>Vitesse verticale (m/s)</label><input id="p_vz" inputmode="decimal"></div>
       <div><label>Perte à l'ouverture (m)</label><input id="p_openLoss" inputmode="decimal"></div>
     </div>
+    <h3>Allonger les temps de sortie</h3>
+    <div class="grid2">
+      <div><label>Règle : ajouter (s)</label><input id="p_ruleAdd" inputmode="decimal"></div>
+      <div><label>Règle : + 1 s par (kt)</label><input id="p_ruleKt" inputmode="decimal"></div>
+      <div><label>Règle simple : ajouter (%)</label><input id="p_simplePct" inputmode="decimal"></div>
+      <div><label>Écart compté après (s)</label><input id="p_countAfter" inputmode="decimal"></div>
+    </div>
+    <p class="hint">Les deux règles s'appliquent à un FF devant un para plus lent. Les kt sont l'écart de vent entre le haut et le sol. « Écart compté après » : temps après la sortie du second avant de garder le rouge à l'écran et de le corriger avec Optimisé.</p>
     <h3>Séparation et affichage</h3>
     <div class="grid2">
       <div><label>Écart voulu, pour Auto (m)</label><input id="p_gap" inputmode="decimal"></div>
@@ -110,6 +118,6 @@
 </div>
 <div id="toast" class="hidden"></div>
 
-<script src="app.js?v=0.13.1"></script>
+<script src="app.js?v=0.14.0"></script>
 </body>
 </html>

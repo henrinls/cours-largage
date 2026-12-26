@@ -52,13 +52,14 @@ Tous les commits sont signés « Claude » (`noreply@anthropic.com`), jamais au 
 - Deux seuils à ne pas confondre : **300 m** (`gap`) = séparation voulue, pour Auto ; **250 m** (`redGap`) = rouge en dessous.
 - Auto = 300 m ÷ vitesse sol de l'avion (vent à la hauteur de largage), arrondi à la seconde au-dessus, 60 s au plus. Il ne tient pas compte des types : FF puis VR passe au rouge même par vent nul (9 s, 205 m).
 - Optimisé : on ne réduit **jamais** le temps de base ; on allonge seulement les couples au rouge, en secondes entières (deux valeurs de suite sans rouge, 120 s au plus).
-- Règle : FF devant un para plus lent, + 2 s + 1 s par 3 kt d'écart de vent entre le haut et le sol. Règle simple : + 50 %. Les autres couples gardent le temps de base. Règle simple peut laisser du rouge (FF puis VR, vent décroissant : 23 s, 230 m) : les trois sont là pour être comparées.
-- Écart affiché dès la sortie du second. La règle des 10 s après cette sortie ne sert qu'à la distance rouge gardée à l'écran et à Optimisé.
+- Règle (`ruleAdd`, `ruleKt`) : FF devant un para plus lent, + 2 s + 1 s par 3 kt d'écart de vent entre le haut et le sol. Règle simple (`simplePct`) : + 50 %. Les autres couples gardent le temps de base. Règle simple peut laisser du rouge (FF puis VR, vent décroissant : 23 s, 230 m) : les trois sont là pour être comparées.
+- Écart affiché dès la sortie du second. La règle des 10 s après cette sortie (`countAfter`) ne sert qu'à la distance rouge gardée à l'écran et à Optimisé.
+- Ces quatre valeurs sont dans les Paramètres depuis la v0.14.0, et le texte des boutons les suit (`syncOpt`).
 - L'écart d'un couple est figé quand ses deux paras ont ouvert. L'animation s'arrête à l'ouverture du dernier.
 
 ## Affichage voulu par Henri
 - Une distance rouge par couple (la plus petite) ; à la fin, toutes les distances en bas, au-dessus des ronds numérotés de la couleur des paras.
-- Le bouton de sens montre toujours le temps de base, même en Optimisé ou en Règle. Changer le sens ne marque pas la configuration « (modif.) » (`dirChanged`).
+- Le bouton de sens montre toujours le temps de base, même en Optimisé ou en Règle. Changer le sens ne marque pas la configuration « (modif.) » (`dirChanged`). Les Paramètres non plus : ils ne font pas partie d'une configuration (`CFG_INPUTS`, v0.14.0).
 - Un seul bouton lecture / pause ; la barre d'avancement remplace le ralenti et reste en pause au relâché.
 - Supprimés, ne pas remettre sans demande : option moniteur, enregistrement des vents seuls, mètres entre les sorties en haut du dessin, message au chargement d'une configuration (il cachait les distances du bas).
 

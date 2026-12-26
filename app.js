@@ -3,7 +3,7 @@
 // régulier (même numéro = même instant) ; deux paras qui se suivent à moins du seuil (250 m) → en rouge.
 // L'écart voulu (300 m, ce qu'on demande aux élèves de calculer) sert au bouton Auto ; on s'inquiète sous 250 m.
 'use strict';
-const VERSION = '0.13.1';
+const VERSION = '0.14.0';
 const G = 9.81, KT = 0.514444;
 const $ = id => document.getElementById(id);
 
@@ -11,6 +11,7 @@ const $ = id => document.getElementById(id);
 const DEF = {
   speed: 70, height: 4000, sep: null /* null = auto */, dir: 'R' /* le vent va vers la gauche : vers la droite = face au vent */, gap: 300, redGap: 250, dot: 5, play: 5,
   vz: 4, openLoss: 100,
+  ruleAdd: 2, ruleKt: 3, simplePct: 50, countAfter: 10, // v0.14.0 : règles d'allongement (+ s, kt d'écart de vent pour 1 s de plus, + %) et délai avant que l'écart compte (s)
   types: {
     vertical: { vt: 75, d10: 450, hOpen: 1000 },
     plat: { vt: 50, d10: 300, hOpen: 1000 },
@@ -152,7 +153,7 @@ function gapsFor(mode) {
   return S.paras.slice(1).map((p, i) => {
     const ffFirst = vt(S.paras[i]) > vt(p) + 1e-9;
     if (!ffFirst) return base;
-    return mode === 'rule' ? base + Math.round(2 + dKt / 3) : Math.round(base * 1.5);
+    return mode === 'rule' ? base + Math.round(+S.ruleAdd + dKt / S.ruleKt) : Math.round(base * (1 + S.simplePct / 100));
   });
 }
 function optimizeGaps() {
@@ -202,7 +203,7 @@ function simCore(plist, gaps) {
   const dot = Math.max(1, +S.dot || 5), samples = [];
   for (let k = 1; k * dot < tEnd - 0.5; k++) samples.push({ k, t: k * dot, lab: String(k), pos: paras.map(p => posAt(p, k * dot)) });
   if (paras.length) samples.push({ k: samples.length + 1, t: tEnd, lab: 'fin', last: true, pos: paras.map(p => posAt(p, tEnd)) });
-  // Écart HORIZONTAL entre paras qui se suivent, à chaque point ; compté seulement quand le second est sorti depuis plus de 10 s
+  // Écart HORIZONTAL entre paras qui se suivent, à chaque point ; compté seulement quand le second est sorti depuis plus de 10 s (S.countAfter)
   // (avant, la projection du second rapproche toujours les paras, même pour un largage parfait)
   const gap = +S.redGap || 250, close = [], redPts = [];
   // v0.7.4 (Henri) : dès que les DEUX paras d'un couple ont ouvert, l'écart de ce couple est figé : plus de mesure ensuite
@@ -218,7 +219,7 @@ function simCore(plist, gaps) {
       if (!a || !b) continue;
       // v0.12.0 (Henri) : l'écart est affiché dès la sortie du second (rouge si trop près, points rouges compris) ; la règle des
       // 10 s ne sert plus qu'à décider ce qui « compte » : la distance rouge gardée à l'écran, et les calculs Optimisé / règles
-      const pr = { k: s.k, t: tt, i, a, b, d: Math.abs(a.x - b.x), counts: tt - paras[i + 1].te > 10 };
+      const pr = { k: s.k, t: tt, i, a, b, d: Math.abs(a.x - b.x), counts: tt - paras[i + 1].te > +S.countAfter };
       pr.red = pr.d < gap; s.pairs.push(pr); if (pr.red) { redPts.push(pr); if (pr.counts) close.push(pr); }
     }
   });
@@ -543,7 +544,7 @@ $('cfgSel').addEventListener('change', async e => {
 /* v0.12.1 : changer le sens de largage (face au vent / vent dans le dos) ne marque pas la configuration « (modif.) » :
    c'est une bascule qu'on fait pendant le cours, pas une modification de la configuration enregistrée. */
 function dirChanged() { const d = S.cfgDirty; changed(); S.cfgDirty = d; save(); renderConfigs(); }
-function changed(keepTime) { if (!keepTime && S.cfgName) S.cfgDirty = true; save(); renderStrip(); simulate(); if (!keepTime) { tNow = 0; playing = false; } else tNow = Math.min(tNow, SIM.tEnd); draw(); syncCtrl(); syncSummary(); renderConfigs(); }
+function changed(keepTime) { if (!keepTime && S.cfgName) S.cfgDirty = true; save(); renderStrip(); simulate(); if (!keepTime) { tNow = 0; playing = false; } else tNow = Math.min(tNow, SIM.tEnd); draw(); syncCtrl(); syncSummary(); renderConfigs(); syncOpt(); }
 
 function renderParas() {
   const ul = $('paraList'); ul.innerHTML = '';
@@ -580,9 +581,11 @@ function dragHandle(h, li) {
 $('addPara').addEventListener('click', () => { S.paras.push({ type: 'plat' }); renderParas(); changed(); });
 $('clearParas').addEventListener('click', async () => { if (await ask('Retirer tous les paras ?')) { S.paras = []; renderParas(); changed(); } });
 
+// v0.14.0 : seuls ces champs font partie d'une configuration ; les Paramètres ne la marquent plus « (modif.) »
+const CFG_INPUTS = ['p_speed', 'p_height', 'p_sep'];
 function bindNum(id, get, set, keepTime) {
   const el = $(id);
-  el.addEventListener('change', () => { const v = num(el.value); if (isNaN(v) || v < 0) { fillInputs(); return; } set(v); fillInputs(); changed(keepTime); });
+  el.addEventListener('change', () => { const v = num(el.value); if (isNaN(v) || v < 0) { fillInputs(); return; } set(v); fillInputs(); if (keepTime || CFG_INPUTS.includes(id)) changed(keepTime); else dirChanged(); });
   el.addEventListener('keydown', e => { if (e.key === 'Enter') el.blur(); });
   el._get = get;
 }
@@ -595,6 +598,10 @@ reg('p_vz', () => S.vz, v => { S.vz = Math.max(1, v); });
 reg('p_openLoss', () => S.openLoss, v => { S.openLoss = Math.max(10, v); });
 reg('p_gap', () => S.gap, v => { S.gap = Math.max(10, v); });
 reg('p_redGap', () => S.redGap, v => { S.redGap = Math.max(10, v); });
+reg('p_ruleAdd', () => S.ruleAdd, v => { S.ruleAdd = v; });
+reg('p_ruleKt', () => S.ruleKt, v => { S.ruleKt = Math.max(0.5, v); });
+reg('p_simplePct', () => S.simplePct, v => { S.simplePct = v; });
+reg('p_countAfter', () => S.countAfter, v => { S.countAfter = v; });
 reg('p_dot', () => S.dot, v => { S.dot = Math.max(1, v); });
 reg('p_play', () => S.play, v => { S.play = Math.max(0.2, v); }, true);
 ['vertical', 'plat', 'eleve'].forEach(t => ['vt', 'd10', 'hOpen'].forEach(k => reg(`t_${t}_${k}`, () => S.types[t][k], v => { S.types[t][k] = v; })));
@@ -616,11 +623,17 @@ function renderStrip() { // pictogrammes des paras sous le menu Configs
   const html = S.paras.map((p, i) => `<span style="color:${COLORS[i % COLORS.length]}">${pictoSVG(p.type, 17)}</span>`).join('');
   if ($('paraStrip').innerHTML !== html) $('paraStrip').innerHTML = html;
 }
-function syncOpt() { document.querySelectorAll('#optBox .opt').forEach(b => b.classList.toggle('on', S.optMode === b.dataset.m)); }
+function syncOpt() {
+  // v0.14.0 : le texte des deux règles suit les Paramètres
+  const T = { rule: [`+${fmt1(+S.ruleAdd)} s +1 s / ${fmt1(+S.ruleKt)} kt`, `FF devant un para plus lent : + ${fmt1(+S.ruleAdd)} s, + 1 s par ${fmt1(+S.ruleKt)} kt d'écart entre le vent en haut et au sol`],
+    simple: [`+${fmt1(+S.simplePct)} %`, `FF devant un para plus lent : temps de base + ${fmt1(+S.simplePct)} %`] };
+  Object.keys(T).forEach(m => { const b = document.querySelector(`#optBox .opt[data-m="${m}"]`); b.querySelector('small').textContent = T[m][0]; b.title = T[m][1]; });
+  document.querySelectorAll('#optBox .opt').forEach(b => b.classList.toggle('on', S.optMode === b.dataset.m));
+}
 $('bDir').addEventListener('click', () => { S.dir = S.dir === 'R' ? 'L' : 'R'; fillInputs(); dirChanged(); });
 $('resetParams').addEventListener('click', async () => {
-  if (!(await ask('Remettre les paramètres des chuteurs, sous voile et d\'affichage aux valeurs par défaut ?'))) return;
-  ['vz', 'openLoss', 'gap', 'redGap', 'dot', 'play'].forEach(k => { S[k] = DEF[k]; }); S.types = clone(DEF.types); fillInputs(); changed();
+  if (!(await ask('Remettre les paramètres des chuteurs, sous voile, des règles et d\'affichage aux valeurs par défaut ?'))) return;
+  ['vz', 'openLoss', 'gap', 'redGap', 'ruleAdd', 'ruleKt', 'simplePct', 'countAfter', 'dot', 'play'].forEach(k => { S[k] = DEF[k]; }); S.types = clone(DEF.types); fillInputs(); dirChanged();
 });
 
 // Vents enregistrés : une liste de profils (4 tranches) pour montrer ce qu'on veut en cours
