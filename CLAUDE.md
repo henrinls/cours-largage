@@ -28,6 +28,7 @@ Dans app.js : `S` = état enregistré (localStorage, clé `cl.state`) ; `DEF` = 
 7. Dire à Henri : la version, ce qui a changé, la cause du bug, ce que Claude a choisi lui-même.
 
 Un commit qui ne touche que CLAUDE.md ou README.md ne change pas la version.
+Tous les commits sont signés « Claude » (`noreply@anthropic.com`), jamais au nom d'Henri. C'est réglé dans le clone de son Mac ; dans un nouveau clone, le refaire : `git config --local user.name Claude` et `git config --local user.email noreply@anthropic.com`.
 
 ## Vocabulaire
 - Types de para : **vertical** = FF (tête en bas) ; **à plat** = VR ; **élève** = à plat, ouverture plus haute, pictogramme avec un E. FF et VR servent dans les noms de configurations et les règles.
