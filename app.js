@@ -3,7 +3,7 @@
 // régulier (même numéro = même instant) ; deux paras qui se suivent à moins du seuil (250 m) → en rouge.
 // L'écart voulu (300 m, ce qu'on demande aux élèves de calculer) sert au bouton Auto ; on s'inquiète sous 250 m.
 'use strict';
-const VERSION = '0.14.0';
+const VERSION = '0.14.1';
 const G = 9.81, KT = 0.514444;
 const $ = id => document.getElementById(id);
 
@@ -692,11 +692,16 @@ simulate(); resize(); syncCtrl(); syncSummary(); renderConfigs(); syncOpt(); ren
 window.addEventListener('resize', () => setTimeout(resize, 120));
 requestAnimationFrame(frame);
 
-// Mise à jour automatique (comme les autres applis) : jamais pendant qu'une question est affichée
+/* Mise à jour automatique (comme les autres applis) : jamais pendant une question, une saisie (v0.14.1 : le clavier se fermait et le chiffre tapé était perdu)
+   ou une animation commencée et pas finie, même en pause (choix de Claude : elle repartait du début en plein cours). Le curseur garde le focus : il ne compte pas comme une saisie. */
+function busyNow() {
+  const d = $('dialog'), a = document.activeElement;
+  return !!(d && !d.classList.contains('hidden')) || !!(a && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName) && a.type !== 'range') || playing || scrubbing || !!(SIM && tNow > 0 && tNow < SIM.tEnd);
+}
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
   const hadController = !!navigator.serviceWorker.controller;
   let reloading = false;
-  const reloadWhenFree = () => { const d = $('dialog'); if (d && !d.classList.contains('hidden')) { setTimeout(reloadWhenFree, 400); return; } location.reload(); };
+  const reloadWhenFree = () => { if (busyNow()) { setTimeout(reloadWhenFree, 400); return; } location.reload(); };
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadController && !reloading) { reloading = true; reloadWhenFree(); } });
   navigator.serviceWorker.register('sw.js').then(reg => {
     document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });

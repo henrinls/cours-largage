@@ -60,6 +60,7 @@ Les étapes sont dans le `CLAUDE.md` du dossier parent. Ici :
 - Valeurs par défaut : `cl.state` l'emporte sur `DEF`. Changer une valeur de `DEF` ne touche donc pas ceux qui ont déjà ouvert l'appli : il faut une migration, comme `windsV5`. Un nouveau champ dans `types` n'y arrive pas non plus (fusion par type entier).
 - Renommer ou changer un vent tout prêt : `BUILTIN` le cherche par son nom, et les configurations d'Henri en gardent une copie (à migrer aussi).
 - Nouveau réglage : `DEF`, champ dans index.html, `reg(…)`, et la liste de `resetParams`.
+- Mise à jour automatique : `busyNow()` la retient pendant une question, une saisie ou une animation commencée (v0.14.1). Le curseur (`type=range`) garde le focus : ne pas le compter comme une saisie.
 - Barre tirée au bout : se caler sur `SIM.tEnd` exactement, sinon les distances de fin ne s'affichent pas.
 - Place réservée en haut et en bas du dessin : voir `bounds()` avant d'ajouter une ligne, sinon elle tombe sur l'échelle ou les boutons.
 - Tailles fixes : la place du E reste réservée dans `pictoSVG`, et le temps affiché en haut garde une longueur constante.
