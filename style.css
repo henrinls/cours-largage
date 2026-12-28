@@ -111,3 +111,4 @@ label{display:block;font-size:12px;color:#aaa;margin:6px 0 3px}
   #bDir{padding:3px 4px}
   #bDir .gap{font-size:11px;white-space:normal;text-align:center;line-height:1.1}
 }
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%} /* 28/12/2026 : iPhone couché, Safari grossissait certains textes (consigne du calage photo) */
