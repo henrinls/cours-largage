@@ -17,7 +17,7 @@ Ajouter ici chaque règle propre à l'appli donnée par Henri et chaque piège r
 | manifest.webmanifest, icon-*.png | installation sur l'écran d'accueil |
 | README.md | présentation publique |
 
-Dans app.js : `S` = état enregistré (localStorage, clé `cl.state`) ; `DEF` = valeurs par défaut ; `SIM` = résultat du calcul ; `simulate()` recalcule, `draw()` dessine à l'instant `tNow`, `changed()` = enregistrer + recalculer + redessiner ; `BUILTIN` = les 11 configurations de base.
+Dans app.js : `S` = état enregistré (localStorage, clé `cl.state`) ; `DEF` = valeurs par défaut ; `SIM` = résultat du calcul ; `simulate()` recalcule, `draw()` dessine à l'instant `tNow`, `changed()` = enregistrer + recalculer + redessiner ; `BUILTIN` = les 12 configurations de base.
 
 ## Publier une version (ce qui est propre à cours-largage)
 Les étapes sont dans le `CLAUDE.md` du dossier parent. Ici :
