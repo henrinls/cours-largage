@@ -89,3 +89,25 @@ label{display:block;font-size:12px;color:#aaa;margin:6px 0 3px}
 #paraStrip span{display:block;line-height:0}
 
 #sheet h3{position:sticky;top:var(--h3top,60px);z-index:1;background:#1a1a1a;padding:6px 0 5px;margin-bottom:2px}
+
+/* v0.14.2 : téléphone couché, les boutons du haut passent côte à côte ; empilés, ils ne laissaient que quelques millimètres au dessin */
+@media (orientation:landscape) and (max-height:480px){
+  #top{padding-top:calc(8px + env(safe-area-inset-top))}
+  #leftCol{flex-direction:row;flex-wrap:wrap;width:15em}
+  #leftCol .pill{width:calc(50% - 3px)}
+  #leftCol .pill:first-child{min-height:42px}
+  #paraStrip{width:100%;justify-content:flex-start;height:26px;overflow:hidden}
+  #bDir{gap:1px;padding:3px 8px}
+  #bDir svg{height:25px;width:auto}
+  #bDir svg+svg{height:14px}
+  #clock{padding-top:2px;align-self:flex-end}
+  #optBox{flex-direction:row;width:auto}
+  #optBox .opt{width:7.2em}
+}
+@media (orientation:landscape) and (max-height:480px) and (max-width:739px){
+  #leftCol{width:13em}
+  #optBox .opt{width:5.2em;min-height:30px;justify-content:center}
+  #optBox .opt small{display:none}
+  #bDir{padding:3px 4px}
+  #bDir .gap{font-size:11px;white-space:normal;text-align:center;line-height:1.1}
+}

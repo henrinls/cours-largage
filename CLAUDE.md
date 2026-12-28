@@ -40,7 +40,7 @@ Les étapes sont dans le `CLAUDE.md` du dossier parent. Ici :
 - Vent : 4 tranches égales du sol à la hauteur de largage (`w[0]` = la plus basse) ; il vient de la droite. Saisi positif, `windAt` le renvoie négatif. Le vent de côté ne compte pas.
 - Deux seuils à ne pas confondre : **300 m** (`gap`) = séparation voulue, pour Auto ; **250 m** (`redGap`) = rouge en dessous.
 - Auto = 300 m ÷ vitesse sol de l'avion (vent à la hauteur de largage), arrondi à la seconde au-dessus, 60 s au plus. Il ne tient pas compte des types : FF puis VR passe au rouge même par vent nul (9 s, 205 m).
-- Optimisé : on ne réduit **jamais** le temps de base ; on allonge seulement les couples au rouge, en secondes entières (deux valeurs de suite sans rouge, 120 s au plus).
+- Optimisé : on ne réduit **jamais** le temps de base ; on allonge seulement les couples au rouge, en secondes entières (deux valeurs de suite sans rouge, 120 s au plus). L'écart est contrôlé tous les 0,25 s, pas seulement aux points affichés : le résultat ne dépend plus de « Points tous les » (v0.14.2).
 - Règle (`ruleAdd`, `ruleKt`) : FF devant un para plus lent, + 2 s + 1 s par 3 kt d'écart de vent entre le haut et le sol. Règle simple (`simplePct`) : + 50 %. Les autres couples gardent le temps de base. Règle simple peut laisser du rouge (FF puis VR, vent décroissant : 23 s, 230 m) : les trois sont là pour être comparées.
 - Écart affiché dès la sortie du second. La règle des 10 s après cette sortie (`countAfter`) ne sert qu'à la distance rouge gardée à l'écran et à Optimisé.
 - Ces quatre valeurs sont dans les Paramètres depuis la v0.14.0, et le texte des boutons les suit (`syncOpt`). `ruleKt` : 0,5 au moins (division par zéro) ; les trois autres acceptent 0. Les plafonds de 60 s (Auto) et 120 s (Optimisé) restent en dur : garde-fous, pas des valeurs de cours (choix de Claude, dit à Henri).
@@ -63,4 +63,5 @@ Les étapes sont dans le `CLAUDE.md` du dossier parent. Ici :
 - Mise à jour automatique : `busyNow()` la retient pendant une question, une saisie ou une animation commencée (v0.14.1). Le curseur (`type=range`) garde le focus : ne pas le compter comme une saisie.
 - Barre tirée au bout : se caler sur `SIM.tEnd` exactement, sinon les distances de fin ne s'affichent pas.
 - Place réservée en haut et en bas du dessin : voir `bounds()` avant d'ajouter une ligne, sinon elle tombe sur l'échelle ou les boutons.
+- Téléphone couché : boutons du haut côte à côte (style.css, hauteur de 480 px au plus) et lignes de distances resserrées (`view.row`, `view.low`) ; empilés, ils écrasaient le dessin en un trait (v0.14.2).
 - Tailles fixes : la place du E reste réservée dans `pictoSVG`, et le temps affiché en haut garde une longueur constante.

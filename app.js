@@ -3,7 +3,7 @@
 // régulier (même numéro = même instant) ; deux paras qui se suivent à moins du seuil (250 m) → en rouge.
 // L'écart voulu (300 m, ce qu'on demande aux élèves de calculer) sert au bouton Auto ; on s'inquiète sous 250 m.
 'use strict';
-const VERSION = '0.14.1';
+const VERSION = '0.14.2';
 const G = 9.81, KT = 0.514444;
 const $ = id => document.getElementById(id);
 
@@ -159,7 +159,13 @@ function gapsFor(mode) {
 function optimizeGaps() {
   const n = S.paras.length, gaps = [];
   for (let i = 0; i + 1 < n; i++) {
-    const sub = S.paras.slice(0, i + 2), ok = g => { const r = simCore(sub, gaps.concat([g])); return !r.close.some(c => c.i === i); };
+    /* 28/12/2026 : plus petit écart cherché tous les 0,25 s, plus seulement aux points numérotés : le temps proposé dépendait du réglage « Points tous les » et pouvait laisser du rouge entre deux points */
+    const lim = +S.redGap || 250, sub = S.paras.slice(0, i + 2), ok = g => {
+      const r = simCore(sub, gaps.concat([g])); if (r.close.some(c => c.i === i)) return false;
+      const A = r.paras[i], B = r.paras[i + 1], end = Math.max(A.tOpenStart != null ? A.tOpenStart : A.te, B.tOpenStart != null ? B.tOpenStart : B.te);
+      for (let t = B.te + (+S.countAfter || 0) + 0.25; t <= end; t += 0.25) { const a = posAt(A, t), b = posAt(B, t); if (a && b && Math.round(Math.abs(a.x - b.x)) < lim) return false; }
+      return true;
+    };
     // v0.8.1 (Henri) : on ne réduit JAMAIS : on part du temps du largage uniforme et on allonge seulement si ce couple passe au rouge
     const g0 = Math.max(1, Math.ceil(sepNow() - 1e-9)); // v0.13.1 : seconde au-dessus (l'arrondi réduisait 8,4 s à 8 s)
     let best = Math.max(g0, 120);
@@ -220,7 +226,7 @@ function simCore(plist, gaps) {
       // v0.12.0 (Henri) : l'écart est affiché dès la sortie du second (rouge si trop près, points rouges compris) ; la règle des
       // 10 s ne sert plus qu'à décider ce qui « compte » : la distance rouge gardée à l'écran, et les calculs Optimisé / règles
       const pr = { k: s.k, t: tt, i, a, b, d: Math.abs(a.x - b.x), counts: tt - paras[i + 1].te > +S.countAfter };
-      pr.red = pr.d < gap; s.pairs.push(pr); if (pr.red) { redPts.push(pr); if (pr.counts) close.push(pr); }
+      pr.red = Math.round(pr.d) < gap; /* comme affiché : 249,6 s'écrit 250, donc pas en rouge */ s.pairs.push(pr); if (pr.red) { redPts.push(pr); if (pr.counts) close.push(pr); }
     }
   });
   return { H, Va, dir, sep, vpg, paras, tEnd, samples, close, redPts, lastExit: paras.length ? paras[paras.length - 1].te : 0,
@@ -252,13 +258,14 @@ function bounds() {
   [-4, tPlane1].forEach(t => { const x = planeX(t); x0 = Math.min(x0, x); x1 = Math.max(x1, x); });
   if (!isFinite(x0)) { x0 = -500; x1 = 500; }
   const span = Math.max(400, x1 - x0), pad = span * 0.04; x0 -= pad; x1 += pad;
-  const top = $('top').getBoundingClientRect().bottom + (S.optMode ? 58 : 34), /* optimisé/règles : place pour les segments entre sorties */ bot = Math.min($('scrub').getBoundingClientRect().top, $('ctrl').getBoundingClientRect().top) - 22, left = 50, right = W - 14;
+  const top = $('top').getBoundingClientRect().bottom + (S.optMode ? 58 : 34), /* optimisé/règles : place pour les segments entre sorties */ bot = Math.min($('scrub').getBoundingClientRect().top, $('ctrl').getBoundingClientRect().top) - 22, sL = Math.max(0, $('ctrl').getBoundingClientRect().left - 12), sR = Math.max(0, W - 14 - $('scrub').getBoundingClientRect().right), left = 50 + sL, right = W - 14 - sR; /* sL, sR : encoche de l'iPhone couché (elle cachait les hauteurs) */
   // bas de la vue : un peu sous l'ouverture la plus basse (l'animation s'arrête quand le dernier a ouvert : pas besoin du sol)
   let zMin = Infinity; SIM.paras.forEach(p => p.track.forEach(q => { if (q.t <= SIM.tEnd) zMin = Math.min(zMin, q.z); }));
   let z0 = Math.max(0, Math.floor(((isFinite(zMin) ? zMin : 0) - 200) / 250) * 250);
   // v0.6.2 : au moins 72 px sous le para le plus bas pour la ligne des distances de la fin (sinon elle tombait sur l'échelle)
-  const kk = 150 / Math.max(100, bot - top); /* 150 px : deux lignes de distances + la rangée de ronds numérotés */ if (isFinite(zMin)) z0 = Math.min(z0, (zMin - kk * SIM.H) / (1 - kk));
-  view = { x0, x1, left, right, top, bot, z0, sx: (right - left) / (x1 - x0), sy: (bot - top) / (SIM.H - z0) };
+  const kk = Math.min(0.55, 150 / Math.max(100, bot - top)); /* 28/12/2026 : téléphone couché, sans cette borne tout le dessin s'écrasait en un trait */ /* 150 px : deux lignes de distances + la rangée de ronds numérotés */ if (isFinite(zMin)) z0 = Math.min(z0, (zMin - kk * SIM.H) / (1 - kk));
+  const low = bot - top < 230, row = low ? 18 : Math.max(20, Math.min(34, (bot - top) * kk / 150 * 34)); /* hauteur d'une ligne de distances */
+  view = { row, low, x0, x1, left, right, top, bot, z0, sx: (right - left) / (x1 - x0), sy: (bot - top) / (SIM.H - z0) };
 }
 const X = x => view.left + (x - view.x0) * view.sx;
 const Y = z => view.bot - (z - view.z0) * view.sy;
@@ -277,15 +284,15 @@ function draw() {
   }
   // Hauteurs d'ouverture
   const hos = [...new Set(SIM.paras.map(p => p.hOpen))];
-  hos.forEach(h => { const y = Y(h); g.setLineDash([3, 5]); g.strokeStyle = '#5a4a2a'; g.beginPath(); g.moveTo(view.left, y); g.lineTo(view.right, y); g.stroke(); g.setLineDash([]);
-    g.fillStyle = '#a8894f'; g.textAlign = 'left'; g.fillText(`ouverture ${fmtInt(h)} m`, view.left + 4, y - 8); g.textAlign = 'right'; });
+  const lab = []; hos.forEach(h => { const y = Y(h); g.setLineDash([3, 5]); g.strokeStyle = '#5a4a2a'; g.beginPath(); g.moveTo(view.left, y); g.lineTo(view.right, y); g.stroke(); g.setLineDash([]);
+    g.fillStyle = '#a8894f'; g.textAlign = 'left'; const t = `ouverture ${fmtInt(h)} m`; let x = view.left + 4; lab.forEach(q => { if (Math.abs(q.y - y) < 12) x = Math.max(x, q.x1 + 12); }); lab.push({ y, x1: x + g.measureText(t).width }); /* dessin bas (téléphone couché) : côte à côte au lieu de l'un sur l'autre */ g.fillText(t, x, y - 8); g.textAlign = 'right'; });
   // Sol (s'il est dans la vue)
   if (view.z0 <= 0) { g.strokeStyle = '#6a8a4a'; g.lineWidth = 2; g.beginPath(); g.moveTo(view.left, Y(0)); g.lineTo(view.right, Y(0)); g.stroke(); }
   // Vent par tranche (flèches à droite)
   const Wv = S.winds[S.windIdx].w;
   g.textAlign = 'right'; g.font = '11px -apple-system, Helvetica, Arial, sans-serif';
   for (let i = 0; i < 4; i++) { const zc = Math.max(view.z0 + 120, (i + 0.5) * H / 4), w = +Wv[i] || 0; if (!w || (i + 1) * H / 4 <= view.z0) continue;
-    g.fillStyle = '#6fa8dc'; g.fillText(`← ${fmt1(w)} m/s`, view.right - 2, Y(zc)); }
+    g.fillStyle = '#6fa8dc'; g.fillText(w > 0 ? `← ${fmt1(w)} m/s` : `${fmt1(-w)} m/s →`, view.right - 2, Y(zc)); }
   // Trajectoire de l'avion et avion
   const tP1 = Math.min(tNow, SIM.lastExit + 6);
   g.strokeStyle = '#555'; g.lineWidth = 1; g.setLineDash([2, 4]); g.beginPath(); g.moveTo(X(planeX(-4)), Y(H)); g.lineTo(X(planeX(tP1)), Y(H)); g.stroke(); g.setLineDash([]);
@@ -365,9 +372,9 @@ function draw() {
   if (isEnd && rows.length) {
     const pts = [];
     meas.forEach(([c]) => { if (c.k !== lastK) return; [[c.a, c.i], [c.b, c.i + 1]].forEach(([q, i]) => { const x = X(q.x); if (!pts.some(p => p.i === i && Math.abs(p.x - x) < 3)) pts.push({ x, y: Y(q.z), i }); }); });
-    const cy = endY + 34 * rows.length + 4;
+    const cy = endY + view.row * rows.length + (view.low ? 0 : 4), dy = view.low ? 13 : 16;
     pts.sort((a, b) => a.x - b.x);
-    let prev = null; pts.forEach(p => { p.cy = prev && p.x - prev.x < 15 && prev.cy === cy ? cy + 16 : cy; prev = p; }); // ronds trop proches : un cran plus bas
+    let prev = null; pts.forEach(p => { p.cy = prev && p.x - prev.x < 15 && prev.cy === cy ? cy + dy : cy; prev = p; }); // ronds trop proches : un cran plus bas
     g.save(); g.setLineDash([2, 3]); g.lineWidth = 1.4;
     pts.forEach(p => { g.strokeStyle = SIM.paras[p.i].color; g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(p.x, p.cy - 7); g.stroke(); });
     g.restore();
@@ -376,13 +383,13 @@ function draw() {
       g.font = '700 9px -apple-system, Helvetica, Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#000'; g.fillText(String(p.i + 1), p.x, p.cy + 0.5);
     });
   }
-  const placed = []; meas.forEach(([c, col]) => hMeasure(c, col, placed, c.k === lastK ? endY + 34 * rowOf.get(c) : null));
+  const placed = []; meas.forEach(([c, col]) => hMeasure(c, col, placed, c.k === lastK ? endY + view.row * rowOf.get(c) : null));
   // Échelle
   const ratio = view.sy > 0 ? view.sx / view.sy : 1;
   const bar = [100, 200, 500, 1000, 2000].find(v => v * view.sx > 60) || 2000;
-  g.strokeStyle = '#aaa'; g.lineWidth = 2; g.beginPath(); g.moveTo(view.left, view.bot + 14); g.lineTo(view.left + bar * view.sx, view.bot + 14); g.stroke();
+  const yb = view.bot + (view.low ? 16 : 14); g.strokeStyle = '#aaa'; g.lineWidth = 2; g.beginPath(); g.moveTo(view.left, yb); g.lineTo(view.left + bar * view.sx, yb); g.stroke();
   g.fillStyle = '#aaa'; g.font = '11px -apple-system, Helvetica, Arial, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle';
-  g.fillText(`${fmtInt(bar)} m · largeur ×${fmt1(1 / ratio)}`, view.left + bar * view.sx + 8, view.bot + 14);
+  g.fillText(`${fmtInt(bar)} m · largeur ×${ratio > 10 ? (1 / ratio).toFixed(2).replace('.', ',') : fmt1(1 / ratio)}`, view.left + bar * view.sx + 8, yb);
 }
 // Écart horizontal : trait horizontal (à mi-hauteur des deux points) avec deux petites barres, et la distance au-dessus
 // À la fin (l'appli se fige à l'ouverture du dernier) : trait et distance EN DESSOUS des deux paras (demande d'Henri),
@@ -509,6 +516,7 @@ function renderConfigs() {
   const lbl = $('cfgLbl'), known = mine >= 0 || base >= 0;
   lbl.textContent = known ? n + (S.cfgDirty ? ' (modif.)' : '') : 'Configs';
   lbl.classList.toggle('dirty', known && !!S.cfgDirty);
+  if (known && S.cfgDirty) sel.value = ''; /* 28/12/2026 : sinon rechoisir la même configuration ne la rechargeait pas */
 }
 function currentConfig(name) {
   const w = S.winds[S.windIdx] || S.winds[0];
@@ -604,7 +612,7 @@ reg('p_simplePct', () => S.simplePct, v => { S.simplePct = v; });
 reg('p_countAfter', () => S.countAfter, v => { S.countAfter = v; });
 reg('p_dot', () => S.dot, v => { S.dot = Math.max(1, v); });
 reg('p_play', () => S.play, v => { S.play = Math.max(0.2, v); }, true);
-['vertical', 'plat', 'eleve'].forEach(t => ['vt', 'd10', 'hOpen'].forEach(k => reg(`t_${t}_${k}`, () => S.types[t][k], v => { S.types[t][k] = v; })));
+['vertical', 'plat', 'eleve'].forEach(t => ['vt', 'd10', 'hOpen'].forEach(k => reg(`t_${t}_${k}`, () => S.types[t][k], v => { S.types[t][k] = Math.max({ vt: 5, d10: 10, hOpen: 50 }[k], v); }))); /* 28/12/2026 : 0 affiché mais remplacé en douce dans le calcul */
 function fillInputs() {
   inputs.forEach(id => { const el = $(id); if (document.activeElement !== el) el.value = fmt1(el._get()); });
   $('sepAuto').classList.toggle('primary', S.sep == null);
@@ -638,18 +646,27 @@ $('resetParams').addEventListener('click', async () => {
 
 // Vents enregistrés : une liste de profils (4 tranches) pour montrer ce qu'on veut en cours
 function renderWinds() {
+  const f = document.activeElement; /* 28/12/2026 : une case de vent est en cours de saisie : on met les textes à jour sans la recréer (avant : il fallait toucher deux fois la case suivante) */
+  if (f && f.closest && f.closest('#windLayers') && $('windLayers').dataset.i === String(S.windIdx)) {
+    const w = S.winds[S.windIdx].w, H = +S.height || 4000;
+    [...$('windLayers').children].forEach((row, n) => { const i = 3 - n, inp = row.querySelector('input'); if (inp !== f) inp.value = fmt1(+w[i] || 0); row.querySelector('span').textContent = `${fmtInt(i * H / 4)} – ${fmtInt((i + 1) * H / 4)} m`; row.querySelector('small').textContent = `m/s · ${Math.round((+w[i] || 0) / KT)} kt`; });
+    windHint(); return;
+  }
   const sel = $('windSel'); sel.innerHTML = '';
   S.winds.forEach((w, i) => { const o = document.createElement('option'); o.value = i; o.textContent = w.name; sel.append(o); });
   sel.value = S.windIdx;
-  const box = $('windLayers'), H = +S.height || 4000, w = S.winds[S.windIdx].w; box.innerHTML = '';
+  const box = $('windLayers'), H = +S.height || 4000, w = S.winds[S.windIdx].w; box.innerHTML = ''; box.dataset.i = S.windIdx;
   for (let i = 3; i >= 0; i--) {
     const row = document.createElement('div'); row.className = 'wl';
     row.innerHTML = `<span>${fmtInt(i * H / 4)} – ${fmtInt((i + 1) * H / 4)} m</span><input inputmode="decimal" value="${fmt1(+w[i] || 0)}"><small>m/s · ${Math.round((+w[i] || 0) / KT)} kt</small>`;
     const inp = row.querySelector('input');
-    inp.addEventListener('change', () => { const v = num(inp.value); if (!isNaN(v)) w[i] = v; renderWinds(); changed(); });
+    inp.addEventListener('change', () => { const v = num(inp.value); if (!isNaN(v)) w[i] = v; setTimeout(() => { inp.value = fmt1(+w[i] || 0); renderWinds(); changed(); }, 0); /* après le passage à la case suivante */ });
     inp.addEventListener('keydown', e => { if (e.key === 'Enter') inp.blur(); });
     box.append(row);
   }
+  windHint();
+}
+function windHint() {
   const vg = SIM ? SIM.vpg : 0;
   $('windHint').textContent = SIM ? `Vitesse sol de l'avion : ${fmtInt(Math.abs(vg) / KT)} kt (${fmt1(Math.abs(vg))} m/s) → ${fmtInt(Math.abs(vg) * SIM.sep)} m entre deux sorties au moment de sortir. Une valeur négative = vent de la gauche.` : '';
 }
